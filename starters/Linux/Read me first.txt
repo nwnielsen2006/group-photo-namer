@@ -1,0 +1,20 @@
+GROUP PHOTO NAMER FOR LINUX
+
+Keep everything in this folder together.
+
+1. Install Python with its window and add-on tools. For Ubuntu, Mint or Debian,
+   copy this line into a terminal:
+       sudo apt install python3 python3-tk python3-pip
+   You need Python 3.12, 3.13 or 3.14. The app was made with 3.13.
+2. Right-click "Group Photo Namer.sh" and choose "Run as a Program". The first time
+   needs the internet and takes a few minutes.
+
+If you do not see that choice, open a terminal in this folder and type:
+       bash "Group Photo Namer.sh"
+
+In the app, click More, then "Add a Desktop icon", to add it to your list of apps.
+
+Your photos stay on your computer.
+
+Help and updates: https://github.com/nwnielsen2006/group-photo-namer
+The license is in "app files".
