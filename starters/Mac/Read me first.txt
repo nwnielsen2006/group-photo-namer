@@ -1,0 +1,17 @@
+GROUP PHOTO NAMER FOR MAC
+
+Keep everything in this folder together.
+
+1. Install Python 3.13, which is free. Choose "macOS 64-bit universal2 installer":
+   https://www.python.org/downloads/release/python-31317/
+2. Double-click "Group Photo Namer". The first time needs the internet and takes
+   a few minutes.
+
+If your Mac says it cannot check the file, that is because it is not signed by a
+registered developer. If you trust it, open System Settings, then Privacy &
+Security, scroll down, and click "Open Anyway" next to Group Photo Namer.
+
+You need macOS 14 or newer. Your photos stay on your Mac.
+
+Help and updates: https://github.com/nwnielsen2006/group-photo-namer
+The license is in "app files", which the app hides after it opens.
