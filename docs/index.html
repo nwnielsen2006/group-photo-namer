@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group Photo Namer: free app to name people in a group photo</title>
+<meta name="description" content="Free face recognition app for Windows that names people in a group photo. Matches faces to your headshots, works out the rows, and makes a page ready to print.">
+<link rel="canonical" href="https://nwnielsen2006.github.io/group-photo-namer/">
+<link rel="icon" type="image/png" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Group Photo Namer">
+<meta property="og:description" content="A free Windows app that names people in a group photo and makes a page ready to print.">
+<meta property="og:url" content="https://nwnielsen2006.github.io/group-photo-namer/">
+<meta property="og:image" content="https://nwnielsen2006.github.io/group-photo-namer/home.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Group Photo Namer",
+  "description": "Free face recognition app for Windows that names people in a group photo and makes a labeled page ready to print.",
+  "url": "https://nwnielsen2006.github.io/group-photo-namer/",
+  "downloadUrl": "https://github.com/nwnielsen2006/group-photo-namer/releases/latest",
+  "image": "https://nwnielsen2006.github.io/group-photo-namer/icon.png",
+  "operatingSystem": "Windows 10, Windows 11",
+  "applicationCategory": "MultimediaApplication",
+  "softwareVersion": "1.0",
+  "softwareRequirements": "Python 3.13 (64-bit)",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8f8fc; color: #1f1f24; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main, header, footer { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; gap: 12px; padding-top: 24px; font-weight: 600; }
+  header img { width: 40px; height: 40px; border-radius: 9px; }
+  header a { margin-left: auto; font-weight: 500; }
+  a { color: #553f91; }
+  a:focus-visible { outline: 3px solid #6750a4; outline-offset: 3px; }
+  h1 { font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.15; margin: 56px 0 16px; max-width: 15em; text-wrap: balance; }
+  h2 { font-size: 1.55rem; line-height: 1.3; margin: 64px 0 16px; }
+  h3 { font-size: 1.08rem; margin: 0 0 4px; }
+  p { margin: 0 0 12px; max-width: 42em; }
+  .lead { font-size: 1.15rem; color: #44464f; }
+  .button { display: inline-block; background: #6750a4; color: #fff; text-decoration: none; font-weight: 600; padding: 13px 26px; border-radius: 999px; margin: 14px 0 10px; }
+  .button:hover { background: #553f91; }
+  .note { color: #5f6368; font-size: .95rem; }
+  .shot { display: block; width: 100%; height: auto; margin-top: 32px; border: 1px solid #dfe1e8; border-radius: 14px; }
+  .steps { list-style: none; padding: 0; margin: 0; max-width: none; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .steps li { background: #fff; border: 1px solid #dfe1e8; border-radius: 14px; padding: 22px; margin: 0; }
+  .steps p { margin: 0; color: #44464f; }
+  ul, ol { padding-left: 1.3em; margin: 0 0 12px; max-width: 42em; }
+  li { margin-bottom: 6px; }
+  .qa > div { border-top: 1px solid #dfe1e8; padding: 18px 0 8px; }
+  footer { margin-top: 64px; padding-top: 24px; padding-bottom: 48px; color: #5f6368; font-size: .95rem; }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="">
+  <span>Group Photo Namer</span>
+  <a href="https://github.com/nwnielsen2006/group-photo-namer">View on GitHub</a>
+</header>
+<main>
+  <h1>Name everyone in a group photo</h1>
+  <p class="lead">Group Photo Namer is a free face recognition app for Windows. It finds the faces in your group photo, matches them to your headshots, works out the rows, and makes a page of names ready to print.</p>
+  <a class="button" href="https://github.com/nwnielsen2006/group-photo-namer/archive/refs/tags/v1.0.zip">Download for Windows</a>
+  <p class="note">Free and open source. Needs <a href="https://www.python.org/downloads/release/python-31317/">Python 3.13 (64-bit)</a>, which is not included.</p>
+  <img class="shot" src="home.png" width="1360" height="400" alt="The Group Photo Namer home screen, with buttons to choose a group photo and add headshots">
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><h3>1. Add headshots</h3><p>Use pictures, or a PDF with names beside or below each face. You add each person once. No headshots? Name people as you go.</p></li>
+    <li><h3>2. Choose a group photo</h3><p>The app finds the faces and fills in the names it knows. For anyone new, it asks "Who is this?"</p></li>
+    <li><h3>3. Check and print</h3><p>Compare each face with its headshot, fix any names or rows, and save a page with names listed front to back, left to right.</p></li>
+  </ol>
+
+  <h2>Good for</h2>
+  <ul>
+    <li>Class photos, team photos and yearbook pages</li>
+    <li>Church, club and staff photos</li>
+    <li>Family reunions and other large group pictures</li>
+  </ul>
+
+  <h2>How to install it</h2>
+  <ol>
+    <li>Install <a href="https://www.python.org/downloads/release/python-31317/">Python 3.13</a>. Choose <strong>Windows installer (64-bit)</strong>.</li>
+    <li><a href="https://github.com/nwnielsen2006/group-photo-namer/archive/refs/tags/v1.0.zip">Download Group Photo Namer</a>.</li>
+    <li>Right-click the downloaded file and choose <strong>Extract All</strong>.</li>
+    <li>Double-click <strong>Group Photo Namer</strong>. The first start needs the internet and takes a few minutes.</li>
+  </ol>
+  <p class="note">Windows may warn about the files or block them, because they are not signed by a registered publisher. Smart App Control, on some Windows 11 computers, may not allow them at all.</p>
+
+  <h2>Questions</h2>
+  <div class="qa">
+    <div><h3>Are my photos uploaded anywhere?</h3><p>No. The face recognition runs on your own computer, and your photos stay there.</p></div>
+    <div><h3>Is it really free?</h3><p>Yes. There is no account and no monthly cost. You can also change it and share it, as long as you <a href="https://github.com/nwnielsen2006/group-photo-namer/blob/main/LICENSE">give credit and link to the original</a>.</p></div>
+    <div><h3>Does it always get the names right?</h3><p>No. Face recognition makes mistakes, so the app shows you each match to check before it saves the page. You can also add a face it missed.</p></div>
+    <div><h3>Does it work on a Mac or a phone?</h3><p>No, only on Windows 10 or 11 (64-bit).</p></div>
+    <div><h3>Do I need permission to add people?</h3><p>Please ask people before you add their faces.</p></div>
+  </div>
+</main>
+<footer>
+  Group Photo Namer by <a href="https://github.com/nwnielsen2006">nwnielsen2006</a>. <a href="https://github.com/nwnielsen2006/group-photo-namer/issues">Report a problem</a>
+</footer>
+</body>
+</html>
