@@ -78,8 +78,16 @@ joins them by itself.
 
 ## License
 
-Free and open source under the [MIT License](LICENSE). Anyone can use, change and
-share it. The two face models have their own licenses, listed below.
+Free for anyone to use, change, share or sell, under the
+[MIT License with one added rule](LICENSE): **you must give credit and link to the
+original, no matter how much you change it.**
+
+If you share this app or anything made from it, include this where people can
+easily find it:
+
+> Based on [Group Photo Namer](https://github.com/nwnielsen2006/group-photo-namer) by nwnielsen2006
+
+The two face models have their own licenses, listed below.
 
 ## Credits
 

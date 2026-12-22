@@ -1,6 +1,9 @@
-MIT License
+MIT License with Credit Requirement
 
-Copyright (c) 2026 Group Photo Namer contributors
+Copyright (c) 2026 nwnielsen2006 and Group Photo Namer contributors
+
+This is the MIT License with one added condition: credit and a link to the
+original project are always required.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9,8 +12,20 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
+1. The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+
+2. Credit and a link to the original are required. Anyone who shares, publishes
+or sells the Software, or anything made from any part of it, must clearly
+include this credit and link where users can easily find them, such as in the
+README, the documentation or an "About" screen:
+
+    Based on Group Photo Namer by nwnielsen2006
+    https://github.com/nwnielsen2006/group-photo-namer
+
+This applies no matter how much the Software has been changed, and it must also
+be required of anyone who receives a copy or a changed version. The credit must
+not suggest that the original author endorses the changed version.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
