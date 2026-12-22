@@ -64,9 +64,9 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           cd "opened/Group Photo Namer"
-          starter="$(ls *.command *.sh 2>/dev/null | head -n 1)"
+          starter="$(find . -maxdepth 1 \( -name "*.command" -o -name "*.sh" \))"
           test -x "$starter"
-          "./$starter" </dev/null
+          "$starter" </dev/null
           sleep 6
           pgrep -f "App/app.py"
           test ! -s "app files/last-start.txt" || cat "app files/last-start.txt"
