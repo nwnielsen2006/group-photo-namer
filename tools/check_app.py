@@ -17,6 +17,7 @@ os.makedirs(out, exist_ok=True)
 said, errors, opened = [], [], []
 app.messagebox.showinfo = app.messagebox.showwarning = app.messagebox.showerror = lambda t, m, **k: said.append(m)
 app.messagebox.askyesno = lambda t, m, **k: (said.append(m), True)[1]
+app.messagebox.askyesnocancel = app.messagebox.askyesno
 app.open_file = opened.append
 
 root = tk.Tk() if ui.WINDOWS else tk.Tk(className=app.APP_ID)
@@ -43,6 +44,25 @@ def shot(name):
         print("no picture:", e)
 
 
+def drawn(widget, what):
+    """Fails if part of the window is blank. (Macs can leave a panel empty while the app thinks it is there.)"""
+    root.lift()
+    wait(.8)
+    try:
+        screen = ImageGrab.grab().convert("L")
+    except Exception as e:
+        print("could not look at", what, e)
+        return
+    k = screen.width / root.winfo_screenwidth()
+    x, y = widget.winfo_rootx(), widget.winfo_rooty()
+    part = screen.crop(tuple(round(v * k) for v in (x, y, x + widget.winfo_width(), y + widget.winfo_height())))
+    dark = sum(part.histogram()[:110])
+    print(f"{what}: {dark} dark dots")
+    if dark < 150:
+        screen.save(os.path.join(out, f"BLANK {what}.png"))
+        errors.append(f"{what} is blank")
+
+
 wait()
 assert not A.roster.people and not A.faces, "the app should start empty"
 print("fonts:", ui.face(10), core._font_name(), "| zoom:", ui.px(100))
@@ -64,6 +84,15 @@ if A.asking:
 for i, f in enumerate(core.in_order(A.faces)):
     A.set_name(f, f"Test Person {'ABC'[i]}")
 wait()
+A.set_step("names")
+drawn(A.panels["names"], "names panel, chosen twice")
+for a, b in (("rows", "names"), ("finish", "names"), ("names", "rows"), ("finish", "rows"), ("rows", "finish")):
+    A.set_step(a)
+    wait(.2)
+    A.set_step(b)
+    drawn(A.panels[b], f"{b} panel after {a}")
+    if b != "finish":
+        drawn(A.list, f"list of people after {a}, in {b}")
 A.set_step("names")
 shot("3 names")
 
@@ -89,6 +118,13 @@ A.next_step()
 review = A.reviewing
 assert review, "it should check each person before saving"
 shot("6 check")
+drawn(review.ask, "yes and no buttons")
+review.yes()
+drawn(review.ask, "yes and no buttons, second person")
+review.no()
+drawn(review.fix, "who is it")
+review.undo()
+drawn(review.ask, "yes and no buttons, after going back")
 for _ in range(3):
     review.yes()
 wait(.5)
@@ -97,7 +133,6 @@ assert [n for n in made if n.endswith(".pdf")] and [n for n in made if n.endswit
 listed = open(os.path.join(A.done, next(n for n in made if n.endswith(".txt"))), encoding="utf-8-sig").read()
 assert all(f"Test Person {c}" in listed for c in "ABC"), listed
 
-field = A.canvas.master
 box, var = tk.Entry(root), tk.StringVar()
 box.config(textvariable=var)
 box.pack()
@@ -107,6 +142,48 @@ hints.show()
 root.update()
 assert hints.top is not None and hints.list.size() == 1
 hints.hide()
+
+heads = os.path.join(out, "Doe, John.png")
+Image.open(picture).convert("RGB").save(heads)
+got, problems = app.importer.read_files(A.engine, [heads])
+assert [f.name for f in got] == ["John Doe"] and not problems, (got, problems)
+
+more = [os.path.join(out, n + ".png") for n in ("Garcia Lopez, Juan", "Doe, Mary", "Ann Lee", "Elder Fox")]
+for p in more:
+    Image.open(heads).save(p)
+A.import_files([heads] + more)
+wait(.3)
+W = A.importing
+assert W.values() == ["John Doe", "Juan Garcia Lopez", "Mary Doe", "Ann Lee", "Elder Fox"], W.values()
+W.save()
+T = W.titling
+assert "titles" in said[-1] and len(T.which) == 4, "people who have a title already are not asked about"
+drawn(T.top, "titles")
+shot("8 titles")
+T.pick("Doctor")
+T.undo()
+T.pick("Elder")
+assert T.buttons["Elder"].text == "Elder Garcia Lopez", T.buttons["Elder"].text
+T.other.set("Coach")
+T.pick_other()
+drawn(T.top, "titles, third person")
+T.pick("Elder")
+T.pick("")
+assert [v.get() for v in W.names] == ["Elder J. Doe", "Coach Garcia Lopez", "Elder M. Doe", "Ann Lee", "Elder Fox"]
+wait(.3)
+assert not W.top.winfo_exists()
+assert {"Elder J. Doe", "Coach Garcia Lopez", "Elder M. Doe", "Ann Lee", "Elder Fox"} <= set(A.roster.people), A.roster.people
+
+A.import_files([heads])
+wait(.3)
+W = A.importing
+app.messagebox.askyesnocancel = lambda t, m, **k: None
+W.save()
+assert W.top.winfo_exists() and "John Doe" not in A.roster.people, "Cancel should go back without saving"
+app.messagebox.askyesnocancel = lambda t, m, **k: False
+W.save()
+wait(.3)
+assert "John Doe" in A.roster.people, "No should save the names as they are"
 
 A.help()
 wait(.3)
