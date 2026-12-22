@@ -1,0 +1,17 @@
+GROUP PHOTO NAMER FOR WINDOWS
+
+Keep everything in this folder together.
+
+1. Install Python 3.13, which is free. Choose "Windows installer (64-bit)":
+   https://www.python.org/downloads/release/python-31317/
+2. Double-click "Group Photo Namer". The first time needs the internet and takes
+   a few minutes.
+
+Windows may warn about the files or block them, because they are not signed by a
+registered publisher. Smart App Control, on some Windows 11 computers, may not
+allow them at all.
+
+You need Windows 10 or 11 (64-bit). Your photos stay on your computer.
+
+Help and updates: https://github.com/nwnielsen2006/group-photo-namer
+The license is in "app files", which the app hides after it opens.
