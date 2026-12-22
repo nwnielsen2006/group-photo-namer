@@ -6,6 +6,9 @@ HOW GROUP PHOTO NAMER WORKS
    Click "Add headshots" and choose a PDF or photos that show people and their
    names. Check each name against its face, then save. Write names the way you
    want them on the page: "Elder Doe", or "Elder J. Doe" if two people share one.
+   Last name first is fine too: "Doe, John" is read as John Doe.
+   When you save, the app asks if anyone has a title. Say yes to go through them
+   one at a time: John Doe can become Elder Doe or Doctor Doe, or have no title.
    Click "See everyone" to search, rename or remove people.
 
    No headshots? Skip this step. Name the people in your first photo, and they

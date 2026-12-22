@@ -714,18 +714,26 @@ class App:
     def _step_look(self):
         for key, b in self.tabs.items():
             b.set(kind="tonal" if key == self.step else "plain")
-        for p in (*self.panels.values(), self.list_frame, self.zoom_box):
-            p.pack_forget() if p is not self.zoom_box else p.place_forget()
-        self.panels[self.step].pack(fill="x", padx=px(18))
-        if self.step != "finish":
+        # Only touch what changes: a Mac leaves a part blank when it is taken off and put straight back.
+        panel = self.panels[self.step]
+        for p in self.panels.values():
+            if p is not panel:
+                p.pack_forget()
+        if self.step == "finish":
+            self.list_frame.pack_forget()
+            self.zoom_box.place_forget()
+        if not panel.winfo_manager():
+            panel.pack(fill="x", padx=px(18), **({"before": self.list_frame} if self.list_frame.winfo_manager() else {}))
+        if self.step != "finish" and not self.list_frame.winfo_manager():
             self.list_frame.pack(fill="both", expand=True, padx=(px(18), px(8)), pady=(px(10), 0))
             self.zoom_box.place(relx=1, rely=1, x=-px(16), y=-px(16), anchor="se")
         self.next_button.set({"names": "Next: check the rows", "rows": "Next: finish the page", "finish": "Check everyone and save"}[self.step])
         self._show_finished()
 
     def _show_finished(self):
-        self.finish_links.pack_forget()
-        if self.finished and os.path.exists(os.path.join(self.done, self.finished)):
+        if not (self.finished and os.path.exists(os.path.join(self.done, self.finished))):
+            self.finish_links.pack_forget()
+        elif not self.finish_links.winfo_manager():
             self.finish_links.pack(anchor="w", pady=(px(10), 0))
 
     def tip(self):
@@ -1361,7 +1369,7 @@ class App:
         f = self.sel
         if f is None:
             return
-        name = re.sub(r"\s+", " ", self.name.get()).strip()
+        name = core.tidy_name(self.name.get())
         if not self.name_person(f, name, self.root):
             return
         if move_on and name:
@@ -1811,7 +1819,7 @@ class Catalog:
         f.entry.selection_range(0, "end")
 
     def rename(self, old, new, parent=None):
-        new = re.sub(r"\s+", " ", new).strip()
+        new = core.tidy_name(new)
         if not new or new == old:
             return True
         if any(p.lower() == new.lower() and p != old for p in self.files):
@@ -1863,6 +1871,7 @@ class ImportWindow:
         wheel = lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")
         ui.on_wheel(top, wheel)
         self.pics, self.names, self.boxes = [], [], []
+        self.titling, self.asked = None, False
         for i, f in enumerate(found):
             cell = tk.Frame(grid, bg=ui.WHITE, padx=px(9), pady=px(9))
             cell.grid(row=i // 5, column=i % 5)
@@ -1890,7 +1899,7 @@ class ImportWindow:
             canvas.yview_moveto((y1 - (bottom - top)) / total)
 
     def values(self):
-        return [re.sub(r"\s+", " ", v.get()).strip() for v in self.names]
+        return [core.tidy_name(v.get()) for v in self.names]
 
     def check(self):
         names = self.values()
@@ -1932,6 +1941,17 @@ class ImportWindow:
         if self.app.busy:
             messagebox.showinfo(APP, "Still working. Please wait a moment.", parent=self.top)
             return
+        plain = [i for i, n in enumerate(self.values()) if n and not core.HAS_TITLE.match(n)]
+        if plain and not self.asked:
+            answer = messagebox.askyesnocancel(
+                APP, "Do any of these people have titles, such as Elder, Sister or Doctor?\n\n"
+                     "Yes shows you each person so you can pick one. The title takes the place of the first name.\n"
+                     "No saves the names as they are.", parent=self.top)
+            if answer is None:
+                return
+            if answer:
+                self.titling = TitleWindow(self, plain)
+                return
         clash = self.strangers(people)
         if clash:
             if not messagebox.askyesno(
@@ -1942,6 +1962,13 @@ class ImportWindow:
                 return
         self.top.destroy()
         self.app.finish_import(people)
+
+    def use_titles(self, names):
+        """The titles are picked. Put the new names in the boxes, then carry on saving."""
+        for i, n in names.items():
+            self.names[i].set(n)
+        self.asked = True
+        self.save()
 
     def strangers(self, people):
         """Names already in the catalog that belong to a different face."""
@@ -1955,6 +1982,108 @@ class ImportWindow:
                     out.append(name)
         self.top.config(cursor="")
         return out
+
+
+class TitleWindow:
+    """Goes through new headshots one at a time to give people titles: 'John Doe' -> 'Elder Doe'."""
+    TITLES = ("Elder", "Sister", "President", "Brother", "Doctor")
+
+    def __init__(self, owner, which):
+        self.owner, self.which = owner, which
+        self.names = owner.values()
+        self.at, self.picked = 0, {}            # place in the list -> (title, last name)
+        top = self.top = dialog(owner.top, "Titles")
+        head = tk.Frame(top, bg=ui.WHITE)
+        head.pack(fill="x", padx=px(32), pady=(px(20), px(6)))
+        self.count = ui.label(head, "", 10, color=ui.MUTED)
+        self.count.pack(side="left")
+        self.back = ui.Button(head, "Go back one", self.undo, "plain", small=True)
+        self.back.pack(side="right")
+        self.bar = ui.Bar(top)
+        self.bar.pack(fill="x", padx=px(32))
+        self.title = ui.label(top, "", 18, "semibold", wrap=480)
+        self.title.pack(padx=px(32), pady=(px(16), px(12)))
+        self.pic = tk.Label(top, bg=ui.WHITE, bd=0)
+        self.pic.pack()
+        grid = tk.Frame(top, bg=ui.WHITE)
+        grid.pack(fill="x", padx=px(32), pady=(px(18), px(4)))
+        self.buttons = {}
+        for i, t in enumerate((*self.TITLES, "")):
+            grid.columnconfigure(i % 2, weight=1, uniform="titles", minsize=px(240))
+            b = self.buttons[t] = ui.Button(grid, t or "No title", lambda t=t: self.pick(t), "tonal" if t else "outline")
+            b.grid(row=i // 2, column=i % 2, sticky="ew", padx=px(4), pady=px(4))
+        more = tk.Frame(top, bg=ui.WHITE)
+        more.pack(fill="x", padx=px(36), pady=(px(8), 0))
+        self.last, self.other = tk.StringVar(master=top), tk.StringVar(master=top)
+        for i, (text, v, hint) in enumerate((("Last name", self.last, ""), ("A different title", self.other, "Such as: Coach"))):
+            more.columnconfigure(i, weight=1, uniform="more")
+            ui.label(more, text, 9, "semibold", ui.MUTED).grid(row=0, column=i, sticky="w", padx=px(4), pady=(0, px(3)))
+            field = ui.Field(more, v, hint)
+            field.config(width=px(150))
+            field.grid(row=1, column=i, sticky="ew", padx=px(4))
+        field.entry.bind("<Return>", lambda e: self.pick_other())
+        self.use = ui.Button(more, "Use it", self.pick_other, "tonal")
+        self.use.grid(row=1, column=2, padx=px(4))
+        self.last.trace_add("write", lambda *a: self.words())
+        self.other.trace_add("write", lambda *a: self.words())
+        self.rest = ui.Button(top, "No titles for everyone left", self.finish, "plain", small=True)
+        self.rest.pack(pady=(px(12), px(18)))
+        top.geometry(f"+{owner.top.winfo_rootx() + px(120)}+{max(0, owner.top.winfo_rooty() - px(20))}")
+        self.show()
+        ui.hold(top)
+
+    def show(self):
+        i = self.which[self.at]
+        name, found = self.names[i], self.owner.found[i]
+        self.count.config(text=f"{self.at + 1} of {len(self.which)}")
+        self.bar.show(self.at / len(self.which))
+        self.back.set(enabled=self.at > 0)
+        self.title.config(text=f"Does {name} have a title?")
+        self.shown = ImageTk.PhotoImage(ui.rounded_photo(found.image, px(230), px(230), px(16)), master=self.top)
+        self.pic.config(image=self.shown)
+        title, last = self.picked.get(i, ("", core.last_name(name, found.full)))
+        self.other.set(title if title not in self.TITLES else "")
+        self.last.set(last)
+        self.top.focus_set()
+
+    def words(self):
+        """The buttons show the name each one would give."""
+        last = self._last()
+        for t, b in self.buttons.items():
+            if t:
+                name = f"{t} {last}"
+                b.set(name if len(name) < 27 else name[:25] + "...")
+        self.use.set(enabled=bool(self.other.get().strip()))
+
+    def _last(self):
+        i = self.which[self.at]
+        return re.sub(r"\s+", " ", self.last.get()).strip() or core.last_name(self.names[i], self.owner.found[i].full)
+
+    def pick(self, title):
+        self.picked[self.which[self.at]] = (title, self._last())
+        self.at += 1
+        if self.at == len(self.which):
+            self.finish()
+        else:
+            self.show()
+
+    def pick_other(self):
+        title = re.sub(r"[,\s]+", " ", self.other.get()).strip()
+        if title:
+            self.pick(title)
+
+    def undo(self):
+        if self.at:
+            self.at -= 1
+            self.show()
+
+    def finish(self):
+        """Anyone not reached keeps their name. Closing the window instead changes nothing."""
+        done = self.which[:self.at]
+        rows = [i for i, n in enumerate(self.names) if n]
+        new = core.with_titles([(self.names[i], *(self.picked[i] if i in done else ("", ""))) for i in rows])
+        self.top.destroy()
+        self.owner.use_titles(dict(zip(rows, new)))
 
 
 class ReviewWindow:
@@ -2038,12 +2167,10 @@ class ReviewWindow:
         self.shown = [ImageTk.PhotoImage(ui.rounded_photo(self.app._face(f), n, n, px(16)), master=self.top)]
         self.pics[0].config(image=self.shown[0])
         self.under[0].config(text="Group photo")
-        self.fix.pack_forget()
-        self.ask.pack_forget()
         if not f.name:
-            self.title.config(text="Who is this?")
             self.no()
             return
+        self.fix.pack_forget()
         self.title.config(text=f"Is this {f.name}?")
         head = self.app.headshot(f.name, f)
         self.shown.append(ImageTk.PhotoImage(ui.rounded_photo(head, n, n, px(16)), master=self.top) if head else
@@ -2051,7 +2178,8 @@ class ReviewWindow:
         self.pics[1].config(image=self.shown[1], text="" if head else "No headshot yet")
         self.under[1].config(text=f.name)
         self.pics[1].master.grid()
-        self.ask.pack(padx=px(32), pady=(px(20), px(20)))
+        if not self.ask.winfo_manager():
+            self.ask.pack(padx=px(32), pady=(px(20), px(20)))
         self.rest.set(enabled=left > 1)
         self.yes_button.focus_set()
 
@@ -2092,7 +2220,8 @@ class ReviewWindow:
             b.bind("<Button-1>", lambda e, name=name: self.pick(name))
         self.box.config(values=self.choices + [p for p in self.app.roster.people if p not in self.choices])
         self.name.set("")
-        self.fix.pack(padx=px(32), pady=(px(16), px(20)))
+        if not self.fix.winfo_manager():
+            self.fix.pack(padx=px(32), pady=(px(16), px(20)))
         self.box.focus_set()
 
     def _free(self, name):
@@ -2114,7 +2243,7 @@ class ReviewWindow:
             self._settle(self.face)
 
     def rename(self):
-        name = re.sub(r"\s+", " ", self.name.get()).strip()
+        name = core.tidy_name(self.name.get())
         if name and self._free(name):
             if self.app.name_person(self.face, name, self.top):
                 self._settle(self.face)
@@ -2229,7 +2358,7 @@ class WhoWindow:
         self.box.focus_set()
 
     def answer(self):
-        name = re.sub(r"\s+", " ", self.name.get()).strip()
+        name = core.tidy_name(self.name.get())
         if not name:
             return
         f = self.face

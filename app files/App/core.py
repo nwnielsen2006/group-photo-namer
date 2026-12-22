@@ -155,11 +155,90 @@ class Engine:
 
 # ---------------------------------------------------------------- headshots
 
+TITLES = ("President", "Sister", "Elder", "Brother")
+
+SUFFIX = re.compile(r"(jr|sr|ii|iii|iv|md|m\.d|phd|ph\.d|esq)\.?", re.I)
+
+
+def last_first(text):
+    """'Doe, John' -> 'John Doe', and 'Doe, Elder John' -> 'Elder Doe'.
+
+    'John Doe, Jr.' keeps its ending. Anything that does not look like one person's
+    name written last name first is left alone.
+    """
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    if len(parts) < 2 or any(c.isdigit() for c in text):
+        return text
+    endings = [p for p in parts[1:] if SUFFIX.fullmatch(p)]
+    names = [parts[0]] + [p for p in parts[1:] if not SUFFIX.fullmatch(p)]
+    if len(names) == 1:
+        return " ".join(names + endings)
+    last, first = names[0], names[1]
+    if len(names) == 3 and len(names[2].strip(".")) == 1:       # 'Doe, John, B.'
+        first += " " + names[2]
+    elif len(names) > 2:
+        return text
+    title = re.compile(rf"\b({'|'.join(TITLES)})\b", re.I)
+    if title.search(last) and title.search(first):               # two people: 'Elder Doe, Sister Smith'
+        return text
+    found = title.search(last) or title.search(first)
+    if found:
+        last = re.sub(r"\s+", " ", title.sub("", last)).strip()
+        if last.isupper() and len(last) > 2:
+            last = re.sub(r"[^\W\d_]+", lambda m: m[0].capitalize(), last)
+        return " ".join([found[1].capitalize(), last] + endings) if last else text
+    if last.isupper() and not first.isupper() and len(last) > 2:       # 'DOE, John'
+        last = re.sub(r"[^\W\d_]+", lambda m: m[0].capitalize(), last)
+    own = last.split()
+    if len(own) > 1 and SUFFIX.fullmatch(own[-1]):                # 'Doe Jr., John'
+        last, endings = " ".join(own[:-1]), [own[-1]] + endings
+    return " ".join([first, last] + endings)
+
+
+HAS_TITLE = re.compile(rf"({'|'.join(TITLES)}|Doctor|Dr|Mr|Mrs|Ms|Miss|Bishop|Professor|Prof|Reverend|Rev)\b\.?\s+\S", re.I)
+SMALL_WORDS = ("de", "la", "las", "los", "del", "van", "von", "der", "den", "da", "dos", "di", "le", "st", "st.")
+
+
+def last_name(name, printed=""):
+    """The last name in 'John Doe'. If it was written 'Garcia Lopez, Juan', both words are kept."""
+    words = name.split()
+    while len(words) > 1 and SUFFIX.fullmatch(words[-1]):
+        words.pop()
+    if "," in printed:
+        lead = re.sub(r"^\W*\d+[.):]?\s*", "", printed.split(",")[0].replace("_", " ")).split()
+        while len(lead) > 1 and SUFFIX.fullmatch(lead[-1]):
+            lead.pop()
+        if 0 < len(lead) < len(words) and [w.lower() for w in words[-len(lead):]] == [w.lower() for w in lead]:
+            return " ".join(words[-len(lead):])
+    i = len(words) - 1
+    while i > 1 and words[i - 1].lower() in SMALL_WORDS:
+        i -= 1
+    return " ".join(words[i:])
+
+
+def with_titles(people):
+    """people: (name, title or '', last name). Returns the new names, keeping everyone different.
+
+    Two people who would both be 'Elder Doe' become 'Elder J. Doe' and 'Elder M. Doe',
+    or keep their whole names if the initials match too.
+    """
+    ways = [[n] * 3 if not t else [f"{t} {last}", f"{t} {n[0].upper()}. {last}", f"{t} {n}"] for n, t, last in people]
+    level = [0] * len(people)
+    for step in (1, 2):
+        now = [w[k].lower() for w, k in zip(ways, level)]
+        level = [step if now.count(n) > 1 else k for n, k in zip(now, level)]
+    return [w[k] for w, k in zip(ways, level)]
+
+
+def tidy_name(text):
+    return last_first(re.sub(r"\s+", " ", text).strip())
+
+
 def name_from_file(filename):
-    """'Elder Doe (2).jpg' -> 'Elder Doe'"""
+    """'Elder Doe (2).jpg' -> 'Elder Doe', and 'Doe, John.jpg' -> 'John Doe'"""
     stem = os.path.splitext(filename)[0]
     stem = re.sub(r"\s*\([^)]*\)\s*$", "", stem)
-    return re.sub(r"\s+", " ", stem.replace("_", " ")).strip()
+    return tidy_name(stem.replace("_", " "))
 
 
 SAME_LOOK = .92     # closer than this to a saved picture teaches nothing new
@@ -245,7 +324,10 @@ class Roster:
         for f in self.files().get(old, []):
             stem, ext = os.path.splitext(f)
             extra = re.search(r"\s*\([^)]*\)\s*$", stem)
-            os.rename(os.path.join(self.folder, f), os.path.join(self.folder, new + (extra.group() if extra else "") + ext))
+            target, n = new + (extra.group() if extra else "") + ext, 2
+            while target.lower() != f.lower() and os.path.exists(os.path.join(self.folder, target)):
+                target, n = f"{new} ({n}){ext}", n + 1          # never write over another picture
+            os.rename(os.path.join(self.folder, f), os.path.join(self.folder, target))
 
     def remove(self, name):
         for f in self.files().get(name, []):
@@ -566,7 +648,6 @@ def in_order(faces):
 
 # ---------------------------------------------------------------- names
 
-TITLES = ("President", "Sister", "Elder", "Brother")
 
 
 def join_couples(names):

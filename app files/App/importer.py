@@ -40,14 +40,7 @@ def clean_name(text):
     text = re.sub(r"^\s*(name\s*:|\d+[.):]?)\s*", "", text, flags=re.I)
     text = re.sub(r"\s+", " ", text).strip(" .,;:-|*\u2022")
     title = TITLE.search(text)
-    if "," in text:
-        last, rest = (p.strip() for p in text.split(",", 1))
-        if title:
-            t = title[1].capitalize()
-            last = re.sub(r"\s+", " ", TITLE.sub("", last)).strip()
-            text = f"{t} {last}"
-        else:
-            text = f"{rest.replace(',', ' ')} {last}"
+    text = core.last_first(text)
     letters = [c for c in text if c.isalpha()]
     if letters and all(c.isupper() for c in letters):
         text = re.sub(r"[^\W\d_]+", lambda m: m[0].capitalize(), text)
@@ -294,7 +287,7 @@ def read_picture(engine, path):
         crop = photo.crop((round(max(0, x - m)), round(max(0, y - m)),
                            round(min(photo.width, x + w + m)), round(min(photo.height, y + h + m))))
         guess = core.name_from_file(short) if len(faces) == 1 else ""
-        out.append(Found(crop, guess if name_strength(guess) else "", guess, short))
+        out.append(Found(crop, guess if name_strength(guess) else "", os.path.splitext(short)[0] if guess else "", short))
     return out
 
 
