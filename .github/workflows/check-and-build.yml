@@ -1,0 +1,110 @@
+# Opens and uses the app on real Windows, Mac and Linux computers after every change.
+# When a release is published, it also adds a ready-to-open download for each system.
+name: Check and build
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { computer: ubuntu-latest, system: Linux, python: "3.13" }
+          - { computer: ubuntu-latest, system: Linux, python: "3.12" }
+          - { computer: ubuntu-latest, system: Linux, python: "3.14" }
+          - { computer: macos-latest, system: Mac, python: "3.13" }
+          - { computer: macos-15-intel, system: Mac, python: "3.13" }
+          - { computer: windows-latest, system: Windows, python: "3.13" }
+    name: ${{ matrix.system }}, Python ${{ matrix.python }} (${{ matrix.computer }})
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Make the downloads
+        run: python tools/make_downloads.py made
+
+      - name: Unzip the one for this system
+        run: |
+          mkdir opened results
+          if [ "$RUNNER_OS" = Windows ]; then
+            python -m zipfile -e "made/Group-Photo-Namer-${{ matrix.system }}.zip" opened
+          else
+            unzip -q "made/Group-Photo-Namer-${{ matrix.system }}.zip" -d opened
+          fi
+
+      - name: Get a virtual screen (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb xauth openbox fonts-noto-core xdg-user-dirs
+          Xvfb :99 -screen 0 1440x900x24 -dpi 96 >/dev/null 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          sleep 2
+          DISPLAY=:99 openbox >/dev/null 2>&1 &
+
+      - name: Double-click the starter file (Mac and Linux)
+        if: runner.os != 'Windows'
+        run: |
+          cd "opened/Group Photo Namer"
+          starter="$(ls *.command *.sh 2>/dev/null | head -n 1)"
+          test -x "$starter"
+          "./$starter" </dev/null
+          sleep 6
+          pgrep -f "App/app.py"
+          test ! -s "app files/last-start.txt" || cat "app files/last-start.txt"
+          if [ "$RUNNER_OS" = macOS ]; then
+            screencapture -x "$GITHUB_WORKSPACE/results/0 first start.png" || true
+          fi
+          pkill -f "App/app.py"
+
+      - name: Get the add-ons (Windows)
+        if: runner.os == 'Windows'
+        run: python -s -m pip install --only-binary=:all: --target "opened/Group Photo Namer/app files/Packages" -r requirements.txt
+
+      - name: Use the app like a person would
+        run: |
+          # A public domain NASA portrait that comes with scikit-image.
+          python -m pip download -q --no-deps --only-binary=:all: -d pic scikit-image==0.26.0
+          python -c "import glob, zipfile; open('face.png', 'wb').write(zipfile.ZipFile(glob.glob('pic/*.whl')[0]).read('skimage/data/astronaut.png'))"
+          python -s tools/check_app.py "opened/Group Photo Namer/app files/App" results face.png
+
+      - name: Keep the pictures of the app
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.computer }}-${{ matrix.python }}
+          path: results/*.png
+          if-no-files-found: ignore
+
+  publish:
+    if: github.event_name == 'release'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/make_downloads.py made
+      - name: Add the downloads to the release
+        run: gh release upload "$TAG" made/*.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
