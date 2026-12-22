@@ -2,6 +2,8 @@
 app files/Packages/
 app files/Packages.new/
 app files/pin-tip-shown.txt
+app files/last-start.txt
+app files/App/icon.png
 __pycache__/
 *.pyc
 

@@ -33,13 +33,15 @@ echo.
 pause
 exit /b 1
 :found
+set "NEEDS=%~dp0app files\requirements.txt"
+if not exist "%NEEDS%" set "NEEDS=%~dp0requirements.txt"
 if exist "%~dp0app files\Packages\cv2\__init__.py" goto open
 echo.
 echo   First time setup: getting the add-ons the app needs.
 echo   This takes a few minutes and only happens once.
 echo.
 if exist "%~dp0app files\Packages.new" rmdir /s /q "%~dp0app files\Packages.new"
-"%PYDIR%\python.exe" -s -m pip install --disable-pip-version-check --only-binary=:all: --target "%~dp0app files\Packages.new" -r "%~dp0requirements.txt"
+"%PYDIR%\python.exe" -s -m pip install --disable-pip-version-check --only-binary=:all: --target "%~dp0app files\Packages.new" -r "%NEEDS%"
 if errorlevel 1 goto noaddons
 if exist "%~dp0app files\Packages" rmdir /s /q "%~dp0app files\Packages"
 move "%~dp0app files\Packages.new" "%~dp0app files\Packages" >nul
