@@ -94,6 +94,11 @@ for a, b in (("rows", "names"), ("finish", "names"), ("names", "rows"), ("finish
     if b != "finish":
         drawn(A.list, f"list of people after {a}, in {b}")
 A.set_step("names")
+A.open_catalog()
+drawn(A.catalog.page, "catalog")
+A._switch("editor")
+drawn(A.panels["names"], "names panel after the catalog")
+drawn(A.list, "list of people after the catalog")
 shot("3 names")
 
 canvas = A.canvas
