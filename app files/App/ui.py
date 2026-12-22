@@ -73,6 +73,25 @@ def hold(top):
     top.grab_set()
 
 
+def repaint(widget):
+    """Ask a widget and everything in it to draw again."""
+    if not widget.winfo_exists():
+        return
+    for w in (widget, *widget.winfo_children()):
+        if w is widget:
+            if w.winfo_viewable():
+                w.event_generate("<Expose>", x=0, y=0, width=w.winfo_width(), height=w.winfo_height())
+        elif w.winfo_toplevel() is widget.winfo_toplevel():
+            repaint(w)
+
+
+def refresh_soon(widget):
+    """Macs can leave parts that were just put on screen blank, so draw them again a moment later."""
+    if MAC:
+        for ms in (20, 150, 500):
+            widget.after(ms, lambda: repaint(widget))
+
+
 def setup(root):
     """Flat, light styling for the standard controls that are still used."""
     global _scale, _family

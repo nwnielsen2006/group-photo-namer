@@ -526,9 +526,12 @@ class App:
         self.screen = screen
         pages = {"home": self.home_screen, "editor": self.editor, "catalog": self.catalog.page}
         for p in pages.values():
-            p.pack_forget()
-        pages[screen].pack(fill="both", expand=True)
+            if p is not pages[screen]:
+                p.pack_forget()
+        if not pages[screen].winfo_manager():
+            pages[screen].pack(fill="both", expand=True)
         self.root.update_idletasks()
+        ui.refresh_soon(pages[screen])
 
     def close(self):
         self.autosave()
@@ -729,6 +732,7 @@ class App:
             self.zoom_box.place(relx=1, rely=1, x=-px(16), y=-px(16), anchor="se")
         self.next_button.set({"names": "Next: check the rows", "rows": "Next: finish the page", "finish": "Check everyone and save"}[self.step])
         self._show_finished()
+        ui.refresh_soon(self.tabs[self.step].master.master)
 
     def _show_finished(self):
         if not (self.finished and os.path.exists(os.path.join(self.done, self.finished))):
@@ -2182,6 +2186,7 @@ class ReviewWindow:
             self.ask.pack(padx=px(32), pady=(px(20), px(20)))
         self.rest.set(enabled=left > 1)
         self.yes_button.focus_set()
+        ui.refresh_soon(self.top)
 
     def _settle(self, f):
         """This face is dealt with. On to the next one."""
@@ -2223,6 +2228,7 @@ class ReviewWindow:
         if not self.fix.winfo_manager():
             self.fix.pack(padx=px(32), pady=(px(16), px(20)))
         self.box.focus_set()
+        ui.refresh_soon(self.top)
 
     def _free(self, name):
         """If the name is on another face, ask whether to move it here."""
