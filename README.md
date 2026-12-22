@@ -8,6 +8,8 @@ left to right.
 Everything runs on your own computer. There is no account and no monthly cost,
 and your photos are never uploaded.
 
+**[Visit the website](https://nwnielsen2006.github.io/group-photo-namer/)**
+
 ![The home screen](docs/home.png)
 
 ## What it does
@@ -43,7 +45,7 @@ It is written in Python, with OpenCV for face detection (YuNet) and facial recog
 
 1. Install [Python 3.13](https://www.python.org/downloads/release/python-31317/).
    Choose **Windows installer (64-bit)**.
-2. On this page, click **Code**, then **Download ZIP**.
+2. [Download Group Photo Namer](https://github.com/nwnielsen2006/group-photo-namer/archive/refs/tags/v1.0.zip).
 3. Right-click the downloaded file and choose **Extract All**.
 4. Double-click **Group Photo Namer**. The first time, it gets its add-ons, which
    takes a few minutes. After that it opens right away.
