@@ -77,7 +77,8 @@ jobs:
 
       - name: Get the add-ons (Windows)
         if: runner.os == 'Windows'
-        run: python -s -m pip install --only-binary=:all: --target "opened/Group Photo Namer/app files/Packages" -r requirements.txt
+        run: |
+          python -s -m pip install --only-binary=:all: --target "opened/Group Photo Namer/app files/Packages" -r requirements.txt
 
       - name: Use the app like a person would
         run: |
