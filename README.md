@@ -1,8 +1,9 @@
 # Group Photo Namer
 
-A free Windows app that puts names on group photos. It finds every face, matches
-people against your own headshots, works out the rows, and makes a page ready to
-print with the names listed front to back, left to right.
+A free, open source **face recognition app for Windows that names everyone in a group
+photo**. It finds every face, matches people against your own headshots, works out the
+rows, and makes a labeled page ready to print with the names listed front to back,
+left to right.
 
 Everything runs on your own computer. There is no account and no monthly cost,
 and your photos are never uploaded.
@@ -20,6 +21,15 @@ and your photos are never uploaded.
 - **Saves your projects** as you work, so you can reopen and change them later.
 
 Finished pages are saved as a PDF, a picture and a list of names.
+
+## Good for
+
+- Labeling class photos, team photos and yearbook pages
+- Tagging faces in church, club, staff and family reunion photos
+- Making a photo caption or name list for any large group picture
+
+It is written in Python, with OpenCV for face detection (YuNet) and facial recognition
+(SFace).
 
 ## What you need
 
