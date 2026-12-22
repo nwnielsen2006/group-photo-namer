@@ -1,0 +1,51 @@
+HOW GROUP PHOTO NAMER WORKS
+
+1. YOUR HEADSHOT CATALOG
+   The catalog holds everyone the app can recognize: work, family, friends.
+   It is shared, so you add a person once and every project can use them.
+   Click "Add headshots" and choose a PDF or photos that show people and their
+   names. Check each name against its face, then save. Write names the way you
+   want them on the page: "Elder Doe", or "Elder J. Doe" if two people share one.
+   Click "See everyone" to search, rename or remove people.
+
+   No headshots? Skip this step. Name the people in your first photo, and they
+   can be added to the catalog for you.
+
+2. START A PROJECT
+   Click "Choose a group photo". Use the original, full-size photo if
+   you can. For anyone it does not know, the app shows the face and asks "Who is this?"
+
+   When you type a name that is already in your headshots, the app shows both
+   pictures and asks if it is the same person. If the name is new, it offers to
+   add them. Each name you confirm also teaches the app how that person looks
+   now, so it keeps up as people change.
+
+3. CHECK AND SAVE
+   The buttons at the top right take you through three short steps.
+
+   Names    Green boxes are checked. Yellow ones are guesses, so say if they are
+            right. Red ones are unknown. If a face has no box, double-click it.
+   Rows     Each color is one row, and row 1 is the front. Click a person and
+            move them forward or back. To fix a whole row, click "Draw across a
+            row" and draw a line through the heads.
+   Finish   Fill in the title and see how the page will look, then click "Check
+            everyone and save". The app shows each face beside that person's
+            headshot and asks if it is right. Press Enter for yes. If it is
+            wrong, click No and choose or type the right name. The page is
+            saved as a PDF, a picture and a list of names.
+
+YOUR PROJECTS
+   Every photo you open is saved in the app by itself while you work. Click
+   "Home" at any time. To carry on or change something later, click the photo
+   under "Your projects". To remove one, click the "..." on it.
+
+GOOD TO KNOW
+   Everything stays on this computer. Nothing is uploaded. Your headshots,
+   projects and finished pages are in Documents, in Group Photo Namer.
+
+   Under "More" you can paste a list of names in order, open the finished pages
+   folder, or add a Desktop icon.
+
+   To keep the app handy, right-click its icon on the taskbar while it is open
+   and choose "Pin to taskbar". If you move the app's folder later, unpin it and
+   pin it again.
