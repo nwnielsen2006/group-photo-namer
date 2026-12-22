@@ -1,6 +1,6 @@
 # Group Photo Namer
 
-A free, open source **face recognition app for Windows and Linux that names everyone
+A free, open source **face recognition app for Windows, Mac and Linux that names everyone
 in a group photo**. It finds every face, matches people against your own headshots, works out the
 rows, and makes a labeled page ready to print with the names listed front to back,
 left to right.
@@ -40,12 +40,12 @@ It is written in Python, with OpenCV for face detection (YuNet) and facial recog
 Each download is complete. Pick your computer, and there is one file to open.
 
 - **[Windows](https://github.com/nwnielsen2006/group-photo-namer/releases/latest/download/Group-Photo-Namer-Windows.zip)**
-- **Mac:** coming soon
+- **[Mac](https://github.com/nwnielsen2006/group-photo-namer/releases/latest/download/Group-Photo-Namer-Mac.zip)**
 - **[Linux](https://github.com/nwnielsen2006/group-photo-namer/releases/latest/download/Group-Photo-Namer-Linux.zip)**
 
 ## What you need
 
-- Windows 10 or 11 (64-bit), or a 64-bit Linux desktop
+- Windows 10 or 11 (64-bit), macOS 14 or newer, or a 64-bit Linux desktop
 - **Python 3.13 (64-bit).** Python is not included. On Linux, 3.12 and 3.14 also work.
 - Internet for the first start only, to get the add-ons in `requirements.txt`
 
@@ -56,6 +56,13 @@ Each download is complete. Pick your computer, and there is one file to open.
 1. Install [Python 3.13](https://www.python.org/downloads/release/python-31317/). Choose **Windows installer (64-bit)**.
 2. Download the Windows version, right-click it and choose **Extract All**.
 3. Double-click **Group Photo Namer**.
+
+**Mac**
+
+1. Install [Python 3.13](https://www.python.org/downloads/release/python-31317/). Choose **macOS 64-bit universal2 installer**.
+2. Download the Mac version and double-click it to unzip it.
+3. Double-click **Group Photo Namer**. If your Mac blocks it and you trust it, open
+   **System Settings**, then **Privacy & Security**, and click **Open Anyway**.
 
 **Linux**
 
@@ -70,7 +77,7 @@ The first start takes a few minutes. After that it opens right away.
 registered publisher. Smart App Control, on some Windows 11 computers, may not allow
 them at all.
 
-The Linux version is new, and a Mac version is on the way. If something looks wrong, please
+The Mac and Linux versions are new. If something looks wrong, please
 [report it](https://github.com/nwnielsen2006/group-photo-namer/issues).
 
 ## How to use it
