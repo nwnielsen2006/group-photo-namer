@@ -1,4 +1,5 @@
 """Clean, rounded building blocks for the window: buttons, cards, fields, check boxes."""
+import sys
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -19,6 +20,8 @@ KINDS = {   # fill, fill when pointed at, text, outline
     "danger": (None, "#fce8e6", BAD, None),
 }
 _scale = 1.0
+WINDOWS, MAC = sys.platform == "win32", sys.platform == "darwin"
+_family = "Segoe UI"
 
 
 def px(n):
@@ -27,13 +30,55 @@ def px(n):
 
 
 def face(size=10, weight="normal"):
-    return ("Segoe UI", size, weight) if weight != "semibold" else ("Segoe UI Semibold", size)
+    if WINDOWS:
+        return ("Segoe UI", size, weight) if weight != "semibold" else ("Segoe UI Semibold", size)
+    # Mac and Linux measure points differently, so ask for an exact height in pixels.
+    return (_family, -px(size * 96 / 72), "bold" if weight == "semibold" else weight)
+
+
+def pick_family(root):
+    """The first clean font this computer has."""
+    have = set(tkfont.families(root))
+    for name in ("Helvetica Neue", "Noto Sans", "Ubuntu", "Cantarell", "Open Sans", "DejaVu Sans", "Liberation Sans"):
+        if name in have:
+            return name
+    return tkfont.nametofont("TkDefaultFont", root=root).actual("family")
+
+
+def on_wheel(widget, do):
+    """Scrolling. Linux reports the wheel as two extra mouse buttons."""
+    widget.bind("<MouseWheel>", do)
+    if not WINDOWS and not MAC:
+        def turned(delta):
+            def go(e):
+                e.delta = delta
+                return do(e)
+            return go
+        widget.bind("<Button-4>", turned(120))
+        widget.bind("<Button-5>", turned(-120))
+
+
+def on_right_click(widget, do):
+    """Right-click. Macs call it button 2, and also use Control-click."""
+    widget.bind("<Button-3>", do)
+    if MAC:
+        widget.bind("<Button-2>", do)
+        widget.bind("<Control-Button-1>", do)
+
+
+def hold(top):
+    """Keep clicks in this window until it closes. Linux needs it on screen first."""
+    if not WINDOWS and not top.winfo_viewable():
+        top.wait_visibility()
+    top.grab_set()
 
 
 def setup(root):
     """Flat, light styling for the standard controls that are still used."""
-    global _scale
+    global _scale, _family
     _scale = max(1.0, root.winfo_fpixels("1i") / 96)
+    if not WINDOWS:
+        _family = pick_family(root)
     root._shapes = {}
     root.configure(bg=PAGE)
     root.option_add("*Font", face(10))
@@ -95,7 +140,7 @@ def back(widget):
 class Button(tk.Canvas):
     def __init__(self, parent, text, command=None, kind="tonal", small=False):
         self.text, self.command, self.kind, self.small = text, command, kind, small
-        self.font = tkfont.Font(root=parent.winfo_toplevel(), family="Segoe UI Semibold", size=9 if small else 10)
+        self.font = tkfont.Font(root=parent.winfo_toplevel(), font=face(9 if small else 10, "semibold"))
         self.over, self.enabled = False, True
         super().__init__(parent, bg=back(parent), highlightthickness=0, bd=0, cursor="hand2", takefocus=1)
         self._fit()
@@ -332,6 +377,11 @@ class Suggest:
         if self.top is None:
             self.top = tk.Toplevel(self.box, bg=LINE)
             self.top.overrideredirect(True)
+            if MAC:             # otherwise the list takes the keyboard away from the box
+                try:
+                    self.top.tk.call("::tk::unsupported::MacWindowStyle", "style", self.top._w, "help", "noActivates")
+                except tk.TclError:
+                    pass
             self.list = tk.Listbox(self.top, activestyle="none", bd=0, relief="flat", highlightthickness=0, bg=WHITE, fg=TEXT,
                                    font=face(11), selectbackground=SOFT, selectforeground=TEXT, exportselection=False, takefocus=0)
             self.list.pack(fill="both", expand=True, padx=1, pady=1)

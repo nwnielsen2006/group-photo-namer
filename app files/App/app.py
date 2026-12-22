@@ -4,6 +4,7 @@ import json
 import os
 import queue
 import re
+import shlex
 import subprocess
 import sys
 import threading
@@ -55,7 +56,34 @@ def documents():
             return buf.value
     except (AttributeError, OSError):
         pass
+    if not ui.WINDOWS and not ui.MAC:       # Linux names this folder in the person's own language
+        try:
+            found = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True, timeout=10).stdout.strip()
+            if os.path.isdir(found) and os.path.realpath(found) != os.path.realpath(os.path.expanduser("~")):
+                return found
+        except (OSError, subprocess.SubprocessError):
+            pass
     return os.path.join(os.path.expanduser("~"), "Documents")
+
+
+def open_file(path):
+    """Open a file or folder in the program this computer uses for it."""
+    if ui.WINDOWS:
+        os.startfile(path)
+        return
+    try:
+        subprocess.Popen(["open" if ui.MAC else "xdg-open", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        messagebox.showinfo(APP, f"Your files are here:\n\n{path}")
+
+
+def photo_types(types):
+    """File name endings for the 'choose a file' window. Linux treats .jpg and .JPG as different."""
+    ends = ["*" + e for e in types]
+    return " ".join(ends if ui.WINDOWS or ui.MAC else ends + [e.upper() for e in ends])
+
+
+ANY_FILE = ("All files", "*.*" if ui.WINDOWS else "*")
 
 
 def home_folder():
@@ -78,7 +106,12 @@ def home_folder():
 def hide_app_files():
     """Leave only the one file to click showing."""
     folder = packaged_folder()
-    if folder:
+    if folder and ui.MAC:
+        try:
+            subprocess.run(["chflags", "hidden", os.path.join(folder, "app files")], capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    elif folder:
         try:
             ctypes.windll.kernel32.SetFileAttributesW(os.path.join(folder, "app files"), 0x2)
         except (AttributeError, OSError):
@@ -91,6 +124,13 @@ def set_icon(root):
     Tk alone only sets a shared default, which the taskbar can read too early and
     then show Tk's feather instead.
     """
+    if not ui.WINDOWS:
+        try:
+            root._icon = ImageTk.PhotoImage(Image.open(core.resource("icon.ico")).convert("RGBA"), master=root)
+            root.iconphoto(True, root._icon)
+        except (OSError, tk.TclError):
+            pass
+        return
     try:
         user = ctypes.WinDLL("user32")
         user.LoadImageW.restype = ctypes.c_void_p
@@ -130,6 +170,8 @@ def set_pin_details(root):
 
     Without this, 'Pin to taskbar' pins plain Python. Returns True if accepted.
     """
+    if not ui.WINDOWS:
+        return False
     here = os.path.dirname(os.path.abspath(__file__))
     python = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
     group = _Guid(0x9F4C2855, 0x9F79, 0x4B39, (ctypes.c_ubyte * 8)(0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3))
@@ -157,8 +199,51 @@ def set_pin_details(root):
         return False
 
 
+def launcher_file(where=None):
+    """The Mac and Linux version of a Desktop icon: a small file that starts the app."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    script = os.path.join(here, "app.py")
+    desktop = where or os.path.join(os.path.expanduser("~"), "Desktop")
+    try:
+        if ui.MAC:
+            files = {os.path.join(desktop, APP + ".command"):
+                     f"#!/bin/bash\nnohup {shlex.quote(sys.executable)} -E -s {shlex.quote(script)} >/dev/null 2>&1 &\n"}
+        else:
+            if not where:
+                try:
+                    found = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True, timeout=10).stdout.strip()
+                    desktop = found if os.path.isdir(found) else desktop
+                except (OSError, subprocess.SubprocessError):
+                    pass
+            picture = os.path.join(here, "icon.png")
+            Image.open(os.path.join(here, "icon.ico")).convert("RGBA").save(picture)
+
+            def quoted(text):       # the rules for these files: escape twice, and double any %
+                return '"' + re.sub(r'(["`$\\])', r"\\\1", text).replace("\\", "\\\\").replace("%", "%%") + '"'
+            entry = (f"[Desktop Entry]\nType=Application\nName={APP}\nComment=Name everyone in a group photo\n"
+                     f"Exec={quoted(sys.executable)} -E -s {quoted(script)}\nIcon={picture}\nTerminal=false\n"
+                     f"Categories=Graphics;Photography;\nStartupWMClass={APP_ID}\n")
+            files = {os.path.join(desktop, "group-photo-namer.desktop"): entry}
+            if not where:           # and in the list of apps
+                menu = os.path.join(os.path.expanduser("~"), ".local", "share", "applications")
+                os.makedirs(menu, exist_ok=True)
+                files[os.path.join(menu, "group-photo-namer.desktop")] = entry
+        made = False
+        for path, text in files.items():
+            if os.path.isdir(os.path.dirname(path)):
+                with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(text)
+                os.chmod(path, 0o755)
+                made = True
+        return made
+    except OSError:
+        return False
+
+
 def desktop_shortcut(where=None):
     """Put an icon on the Desktop. Returns True if it is there afterwards."""
+    if not ui.WINDOWS:
+        return launcher_file(where)
     here = os.path.dirname(os.path.abspath(__file__))
     make = ("$d = if ($env:GPN_WHERE) { $env:GPN_WHERE } else { [Environment]::GetFolderPath('Desktop') };"
             "$l = Join-Path $d 'Group Photo Namer.lnk';"
@@ -188,8 +273,12 @@ def pin_tip(root):
         return
     try:
         with open(shown, "w") as fh:
-            fh.write("The tip about pinning to the taskbar has been shown.")
+            fh.write("The welcome tip has been shown.")
     except OSError:
+        return
+    if not ui.WINDOWS:
+        messagebox.showinfo(APP, "Welcome! To make Group Photo Namer easy to open next time, click \"More\", "
+                                 "then \"Add a Desktop icon\".", parent=root)
         return
     messagebox.showinfo(APP, "Welcome! Pin Group Photo Namer to your taskbar, so it is easy to open next time:\n\n"
                              "1. Right-click the camera and quill icon at the bottom of your screen.\n"
@@ -283,7 +372,7 @@ class App:
             c.configure(scrollregion=(0, 0, c.winfo_width(), max(body.winfo_reqheight(), c.winfo_height())))
         c.bind("<Configure>", fit)
         body.bind("<Configure>", fit)
-        self.root.bind("<MouseWheel>", lambda e: self.screen == "home" and c.yview_scroll(-1 if e.delta > 0 else 1, "units"))
+        ui.on_wheel(self.root, lambda e: self.screen == "home" and c.yview_scroll(-1 if e.delta > 0 else 1, "units"))
         c.configure(yscrollincrement=px(40))
 
         top = tk.Frame(body, bg=ui.PAGE)
@@ -299,8 +388,8 @@ class App:
         self.home_more = ui.Button(top, "More", lambda: self._pop(self.home_menu, self.home_more), "plain")
         self.home_more.pack(side="right", padx=px(4))
         m = self.home_menu = ui.menu(self.root)
-        m.add_command(label="Open the finished pages folder", command=lambda: os.startfile(self.done))
-        m.add_command(label="Open the headshots folder", command=lambda: os.startfile(self.heads))
+        m.add_command(label="Open the finished pages folder", command=lambda: open_file(self.done))
+        m.add_command(label="Open the headshots folder", command=lambda: open_file(self.heads))
         m.add_command(label="Reload headshots", command=self.reload_heads)
         m.add_separator()
         m.add_command(label="Add a Desktop icon", command=self.add_desktop_icon)
@@ -405,7 +494,7 @@ class App:
         m.add_command(label="Open", command=lambda: self.open_project(d["key"]))
         page = os.path.join(self.done, d.get("finished") or "-")
         if os.path.exists(page):
-            m.add_command(label="Open the finished page", command=lambda: os.startfile(page))
+            m.add_command(label="Open the finished page", command=lambda: open_file(page))
         m.add_separator()
         m.add_command(label="Delete...", command=lambda: self.delete_project(d))
         self._pop(m, at)
@@ -469,7 +558,7 @@ class App:
         m.add_separator()
         m.add_command(label="Add headshots to the catalog...", command=self.import_heads)
         m.add_command(label="Open a different photo...", command=self.open_photo)
-        m.add_command(label="Open the finished pages folder", command=lambda: os.startfile(self.done))
+        m.add_command(label="Open the finished pages folder", command=lambda: open_file(self.done))
         tk.Frame(page, bg=ui.LINE, height=1).pack(fill="x")
 
         side = tk.Frame(page, bg=ui.WHITE, width=px(376))
@@ -508,9 +597,11 @@ class App:
         c = self.canvas = tk.Canvas(desk, bg=DESK, highlightthickness=0)
         c.pack(fill="both", expand=True)
         for what, do in (("<Configure>", lambda e: self.fit()), ("<ButtonPress-1>", self._down), ("<Double-Button-1>", self._double),
-                         ("<Button-3>", self._menu), ("<Up>", lambda e: self.step_row(1)), ("<Down>", lambda e: self.step_row(-1)),
-                         ("<B1-Motion>", self._drag), ("<ButtonRelease-1>", self._up), ("<MouseWheel>", self._wheel)):
+                         ("<Up>", lambda e: self.step_row(1)), ("<Down>", lambda e: self.step_row(-1)),
+                         ("<B1-Motion>", self._drag), ("<ButtonRelease-1>", self._up)):
             c.bind(what, do)
+        ui.on_wheel(c, self._wheel)
+        ui.on_right_click(c, self._menu)
         z = self.zoom_box = tk.Frame(desk, bg=ui.WHITE, highlightthickness=1, highlightbackground=ui.LINE)
         for text, do in (("\u2212", lambda: self.zoom_by(1 / 1.3)), ("+", lambda: self.zoom_by(1.3)), ("Fit", self.fit)):
             ui.Button(z, text, do, "plain", small=True).pack(side="left", padx=1, pady=1)
@@ -594,7 +685,7 @@ class App:
         self.finish_note.pack(anchor="w", pady=(px(12), 0))
         self.finish_links = tk.Frame(p, bg=ui.WHITE)
         ui.label(self.finish_links, "\u2713  Finished page saved", 11, "semibold", ui.GOOD).pack(anchor="w", pady=(px(4), px(8)))
-        ui.Button(self.finish_links, "Open the page", lambda: os.startfile(os.path.join(self.done, self.finished)), "tonal", small=True).pack(anchor="w", pady=px(3))
+        ui.Button(self.finish_links, "Open the page", lambda: open_file(os.path.join(self.done, self.finished)), "tonal", small=True).pack(anchor="w", pady=px(3))
         ui.Button(self.finish_links, "Add these people to the catalog", self.remember, "tonal", small=True).pack(anchor="w", pady=px(3))
         ui.Button(self.finish_links, "Start another photo", self.go_home, "tonal", small=True).pack(anchor="w", pady=px(3))
 
@@ -699,7 +790,7 @@ class App:
     def help(self):
         top = tk.Toplevel(self.root)
         top.title("How to use this app")
-        box = tk.Text(top, width=84, height=34, wrap="word", padx=12, pady=10, font=("Segoe UI", 10))
+        box = tk.Text(top, width=84, height=34, wrap="word", padx=12, pady=10, font=ui.face(10))
         box.pack(fill="both", expand=True)
         with open(core.resource("help.txt"), encoding="utf-8") as fh:
             box.insert("1.0", fh.read())
@@ -782,7 +873,7 @@ class App:
     # ------------------------------------------------------------ importing headshots
     def import_heads(self):
         paths = filedialog.askopenfilenames(title="Choose PDFs or photos of headshots", filetypes=[
-            ("PDFs and photos", "*.pdf " + " ".join("*" + e for e in core.IMAGE_TYPES)), ("All files", "*.*")])
+            ("PDFs and photos", photo_types((".pdf", *core.IMAGE_TYPES))), ANY_FILE])
         if paths:
             self.import_files(paths)
 
@@ -832,7 +923,7 @@ class App:
     # ------------------------------------------------------------ photo
     def open_photo(self):
         path = filedialog.askopenfilename(title="Choose the group photo", filetypes=[
-            ("Photos", " ".join("*" + e for e in core.IMAGE_TYPES)), ("All files", "*.*")])
+            ("Photos", photo_types(core.IMAGE_TYPES)), ANY_FILE])
         if path:
             self.load_photo(path)
 
@@ -992,12 +1083,12 @@ class App:
             prev = (here, f.row)
             chosen = f is self.sel
             if by_row:
-                c.create_text(x + bw / 2, y - px(9), text=str(f.row + 1), fill=color, font=("Segoe UI", 11, "bold"))
+                c.create_text(x + bw / 2, y - px(9), text=str(f.row + 1), fill=color, font=ui.face(11, "bold"))
             c.create_rectangle(x, y, x + bw, y + bh, outline="white" if chosen else color,
                                width=4 if chosen else 2, dash=() if f.sure or by_row or bw < px(34) else (4, 3))
             if bw > 34 or chosen:
                 text = (f.name or "?") + ("" if f.sure or not f.name else " ?")
-                font = ("Segoe UI", 9, "bold")
+                font = ui.face(9, "bold")
                 c.create_text(x + bw / 2 + 1, y + bh + 9, text=text, fill="black", font=font)
                 c.create_text(x + bw / 2, y + bh + 8, text=text, fill="white" if f.sure else "#ffd11a", font=font)
 
@@ -1158,7 +1249,8 @@ class App:
         self.add_face(self.engine.face_at(self.bgr, x, y, size))
 
     def _wheel(self, e):
-        self.zoom_by(1.2 if e.delta > 0 else 1 / 1.2, e.x, e.y)
+        much = 1.06 if ui.MAC else 1.2         # a Mac sends many small turns
+        self.zoom_by(much if e.delta > 0 else 1 / much, e.x, e.y)
 
     def zoom_by(self, times, x=None, y=None):
         if self.photo is None or self.step == "finish":
@@ -1340,7 +1432,7 @@ class App:
         top.no.pack(side="right", padx=px(6))
         top.bind("<Escape>", lambda e: answer(False))
         top.geometry(f"+{parent.winfo_rootx() + px(40)}+{parent.winfo_rooty() + px(60)}")
-        top.grab_set()
+        ui.hold(top)
         top.yes.focus_set()
         parent.wait_window(top)
         return bool(said and said[0]), ticked.get() if said else False
@@ -1545,7 +1637,7 @@ class App:
         self.autosave()
         self._show_finished()
         self.status.set(f"Saved: {os.path.basename(base)}. It opens as a PDF.")
-        os.startfile(base + ".pdf")
+        open_file(base + ".pdf")
 
     def write(self, base, titles, names):
         listed = core.join_couples(names) if self.couples.get() else names
@@ -1608,9 +1700,9 @@ class Catalog:
         bar.config(command=lambda *a: (c.yview(*a), self.draw()))
         c.config(yscrollcommand=bar.set)
         c.bind("<Configure>", lambda e: self.layout())
-        c.bind("<MouseWheel>", lambda e: (c.yview_scroll(-3 if e.delta > 0 else 3, "units"), self.draw()))
+        ui.on_wheel(c, lambda e: (c.yview_scroll(-3 if e.delta > 0 else 3, "units"), self.draw()))
         c.bind("<Button-1>", self.click)
-        c.bind("<Button-3>", self.click)
+        ui.on_right_click(c, self.click)
         self.query.trace_add("write", lambda *a: self.filter())
         self.files, self.shown, self.pics = {}, [], {}
         self.across, self.turn = 1, 0
@@ -1769,7 +1861,7 @@ class ImportWindow:
         canvas.create_window(px(12), 0, window=grid, anchor="nw")
         grid.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         wheel = lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")
-        top.bind("<MouseWheel>", wheel)
+        ui.on_wheel(top, wheel)
         self.pics, self.names, self.boxes = [], [], []
         for i, f in enumerate(found):
             cell = tk.Frame(grid, bg=ui.WHITE, padx=px(9), pady=px(9))
@@ -1921,7 +2013,7 @@ class ReviewWindow:
         ui.Button(line, "I don't know", self.unknown, "plain", small=True).pack(side="left")
         ui.Button(line, "Not a person", self.not_person, "plain", small=True).pack(side="left", padx=px(4))
         top.geometry(f"+{app.root.winfo_rootx() + max(0, (app.root.winfo_width() - px(560)) // 2)}+{app.root.winfo_rooty() + px(20)}")
-        top.grab_set()
+        ui.hold(top)
         self.next()
 
     def waiting(self):
@@ -1968,7 +2060,7 @@ class ReviewWindow:
         f.checked = True
         self.past.append(f)
         self.app.refresh()
-        self.top.grab_set()
+        ui.hold(self.top)
         self.next()
 
     def yes(self):
@@ -2027,7 +2119,7 @@ class ReviewWindow:
             if self.app.name_person(self.face, name, self.top):
                 self._settle(self.face)
             else:
-                self.top.grab_set()
+                ui.hold(self.top)
                 self.box.focus_set()
 
     def unknown(self):
@@ -2176,7 +2268,7 @@ def main():
     except (AttributeError, OSError):
         pass
     hide_app_files()
-    root = tk.Tk()
+    root = tk.Tk() if ui.WINDOWS else tk.Tk(className=APP_ID)
     try:
         root.iconbitmap(default=core.resource("icon.ico"))
     except tk.TclError:

@@ -46,6 +46,7 @@ GOOD TO KNOW
    Under "More" you can paste a list of names in order, open the finished pages
    folder, or add a Desktop icon.
 
-   To keep the app handy, right-click its icon on the taskbar while it is open
-   and choose "Pin to taskbar". If you move the app's folder later, unpin it and
-   pin it again.
+   On Windows, keep the app handy by right-clicking its icon on the taskbar while
+   it is open and choosing "Pin to taskbar". If you move the app's folder later,
+   unpin it and pin it again. On a Mac or Linux, use the Desktop icon, and add it
+   again if you move the folder. On a Mac, Control-click works as a right-click.

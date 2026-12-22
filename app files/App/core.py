@@ -8,6 +8,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import cv2
 import numpy as np
@@ -603,13 +604,23 @@ PAGE = (3300, 2550)     # US Letter, landscape, 300 dpi
 RED = (192, 0, 0)
 
 
-def _font(size):
-    for name in ("cambriab.ttf", "georgiab.ttf", "timesbd.ttf", "arialbd.ttf"):
+@lru_cache(maxsize=None)
+def _font_name():
+    """The first of these fonts this computer has: Windows names, then Mac, then Linux."""
+    for name in ("cambriab.ttf", "georgiab.ttf", "timesbd.ttf", "arialbd.ttf",
+                 "Georgia Bold.ttf", "Times New Roman Bold.ttf", "Arial Bold.ttf",
+                 "NotoSerif-Bold.ttf", "LiberationSerif-Bold.ttf", "DejaVuSerif-Bold.ttf", "DejaVuSans-Bold.ttf"):
         try:
-            return ImageFont.truetype(name, size)
+            ImageFont.truetype(name, 20)
+            return name
         except OSError:
             pass
-    return ImageFont.load_default(size)
+    return None
+
+
+def _font(size):
+    name = _font_name()
+    return ImageFont.truetype(name, size) if name else ImageFont.load_default(size)
 
 
 def _wrap(names, font, width):
