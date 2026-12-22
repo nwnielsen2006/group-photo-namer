@@ -1,0 +1,18 @@
+# Made by setup or by running the app
+app files/Packages/
+app files/Packages.new/
+app files/pin-tip-shown.txt
+__pycache__/
+*.pyc
+
+# Never post photos, names or finished pages
+Headshots/
+Finished Pages/
+Projects/
+error-log.txt
+*.pdf
+*.jpg
+*.jpeg
+*.heic
+
+*.zip
